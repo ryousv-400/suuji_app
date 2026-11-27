@@ -1,7 +1,8 @@
 // Service Worker for 「かずであそぼう！」
 // Strategy: Cache First — install時に全リソースを事前キャッシュし、オフライン動作を保証
 
-const CACHE_NAME = 'kazuasobi-v4';
+const CACHE_PREFIX = 'kazuasobi-v';
+const CACHE_NAME = CACHE_PREFIX + '4';
 
 // キャッシュ対象ファイル一覧
 const PRECACHE_URLS = [
@@ -39,7 +40,7 @@ self.addEventListener('activate', (event) => {
             .then((cacheNames) => {
                 return Promise.all(
                     cacheNames
-                        .filter((name) => name !== CACHE_NAME)
+                        .filter((name) => name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME)
                         .map((name) => {
                             console.log('[SW] Deleting old cache:', name);
                             return caches.delete(name);
@@ -54,7 +55,7 @@ self.addEventListener('activate', (event) => {
 // キャッシュにあればキャッシュから返し、なければネットワークから取得してキャッシュに保存
 self.addEventListener('fetch', (event) => {
     event.respondWith(
-        caches.match(event.request)
+        caches.match(event.request, { cacheName: CACHE_NAME })
             .then((cachedResponse) => {
                 if (cachedResponse) {
                     return cachedResponse;
@@ -76,7 +77,7 @@ self.addEventListener('fetch', (event) => {
                         // オフラインでキャッシュにもない場合のフォールバック
                         // ナビゲーションリクエストの場合はindex.htmlを返す
                         if (event.request.mode === 'navigate') {
-                            return caches.match('./index.html');
+                            return caches.match('./index.html', { cacheName: CACHE_NAME });
                         }
                         return new Response('Offline', {
                             status: 503,
